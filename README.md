@@ -4,6 +4,8 @@ Implied-volatility surfaces for Bitcoin and Ether options, fitted in the browser
 
 **Live site: https://novaimario.github.io/vol-surface/**
 
+![The BTC smile for the 25 December expiry: bid–ask ranges with the SVI and eSSVI fits, and the expiry's numbers alongside](docs/hero.png)
+
 The page loads every listed BTC and ETH option from Deribit's public API, about 2,000 contracts. It turns bid and ask prices into implied volatilities and fits a smile to each expiry. Then it checks the quotes and the fits for static arbitrage and turns each smile into a probability distribution for the price at expiry. A GitHub Action saves a snapshot every morning. That builds up the history section, and the page still works when Deribit can't be reached.
 
 ## What the page shows
