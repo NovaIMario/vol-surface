@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vol Surface Lab</title>
+<meta name="description" content="Implied-volatility surfaces for Bitcoin and Ether options on Deribit: SVI smile fits, an arbitrage-free eSSVI surface, arbitrage checks, risk-neutral densities and implied against realised volatility.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M5 9c5 13 17 13 22 0' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Vol Surface Lab</h1>
+    <p>Bitcoin and Ether option smiles from Deribit, fitted, checked for arbitrage and turned into probabilities.</p>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Currency">
+      <button type="button" data-ccy="BTC" aria-pressed="true">BTC</button>
+      <button type="button" data-ccy="ETH" aria-pressed="false">ETH</button>
+    </div>
+    <button type="button" id="refresh" class="btn">Refresh</button>
+    <button type="button" id="theme" class="btn" aria-label="Switch between light and dark">Dark</button>
+  </div>
+  <p id="status" class="status" role="status">Loading the option chains…</p>
+</header>
+
+<main id="main" class="loading">
+  <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
+
+  <section id="smile-sec">
+    <div class="sec-head">
+      <h2>The smile, expiry by expiry</h2>
+      <p>Each grey bar is one option's bid–ask range, shown as implied volatility. The blue line is an SVI curve fitted to that expiry alone. The orange line is the arbitrage-free eSSVI surface, which also has to agree with every other expiry.</p>
+    </div>
+    <div class="chips" id="expiries" role="group" aria-label="Expiry"></div>
+    <div class="split">
+      <figure class="card">
+        <figcaption id="smile-title">Implied volatility by strike</figcaption>
+        <div id="smile"></div>
+        <details id="smile-table"></details>
+      </figure>
+      <aside class="card facts" id="smile-facts" aria-label="About this expiry"></aside>
+    </div>
+  </section>
+
+  <section id="density-sec">
+    <div class="sec-head">
+      <h2>What the option prices imply</h2>
+      <p>How fast call prices curve as the strike changes gives the market's probability distribution for the price at expiry (Breeden and Litzenberger). The grey line is what a lognormal model at the at-the-money volatility would say. The gap between them is the skew.</p>
+    </div>
+    <div class="split">
+      <figure class="card">
+        <figcaption id="density-title">Implied distribution of the price at expiry</figcaption>
+        <div id="density"></div>
+        <details id="density-table"></details>
+      </figure>
+      <aside class="card facts" id="density-facts" aria-label="The implied distribution in numbers"></aside>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h3>Chance of finishing above a price</h3>
+        <label class="level">Price <span class="dollar">$</span><input id="level" type="number" inputmode="decimal" min="0" step="any"></label>
+      </div>
+      <div class="scroll"><table id="prob-table"></table></div>
+      <p class="note">These are risk-neutral probabilities: what option prices imply, not a forecast. They give extra weight to outcomes that would hurt option sellers, so crashes look more likely than they are.</p>
+    </div>
+  </section>
+
+  <section id="term-sec">
+    <div class="sec-head">
+      <h2>Across expiries</h2>
+      <p>Short-dated options price in today's turbulence. Further out, volatility settles towards its long-run level and the skew fades.</p>
+    </div>
+    <div class="pair">
+      <figure class="card"><figcaption>At-the-money implied volatility</figcaption><div id="atm"></div><details id="atm-table"></details></figure>
+      <figure class="card"><figcaption>Skew: 25-delta risk reversal and butterfly, in vol points</figcaption><div id="skew"></div><details id="skew-table"></details></figure>
+    </div>
+    <figure class="card">
+      <figcaption>The surface as traders quote it: implied volatility by delta</figcaption>
+      <div class="scroll"><table id="grid" class="heat"></table></div>
+      <p class="note">A 25-delta put is the put whose price moves a quarter as much as the underlying. Darker cells mean higher volatility. The last column is a one-standard-deviation move by expiry at the at-the-money volatility.</p>
+    </figure>
+  </section>
+
+  <section id="arb-sec">
+    <div class="sec-head">
+      <h2>Arbitrage checks</h2>
+      <p>Prices that break these rules leave free money on the table: calls must get cheaper as the strike rises, but by no more than the strike gap, and prices must curve upwards (convexity), or a butterfly spread pays for itself. Total variance has to grow with expiry, or a calendar spread does.</p>
+    </div>
+    <div class="card"><div class="scroll"><table id="arb"></table></div></div>
+    <h3 class="sub">Three models, one market</h3>
+    <div class="card"><div class="scroll"><table id="models"></table></div>
+      <p class="note">Vol error is the bid–ask-weighted root-mean-square gap to quoted mid vols, over every fitted quote.</p>
+    </div>
+  </section>
+
+  <section id="hist-sec">
+    <div class="sec-head">
+      <h2>Implied against realised volatility</h2>
+      <p>DVOL is Deribit's 30-day implied volatility index, like the VIX for crypto. Each day's reading is set against the volatility that followed over the next 30 days. On most days option buyers paid for more volatility than turned up. That gap is the variance risk premium that option sellers collect.</p>
+    </div>
+    <div class="chips" id="ranges" role="group" aria-label="Time range"></div>
+    <div class="kpis small" id="vrp-stats"></div>
+    <figure class="card"><figcaption>DVOL and the volatility that followed</figcaption><div id="vrp"></div><details id="vrp-table"></details></figure>
+    <figure class="card"><figcaption>Premium: implied minus realised</figcaption><div id="gap"></div></figure>
+    <figure class="card"><figcaption>Nightly snapshots of this page's own numbers</figcaption><div class="scroll"><table id="nightly"></table></div></figure>
+  </section>
+
+  <section id="method" class="prose">
+    <h2>How it works</h2>
+    <h3>Data</h3>
+    <p>The page reads every option on Deribit's BTC and ETH books through the public API, about 2,000 instruments. It loads them live in your browser when it can, and otherwise uses the snapshot GitHub Actions saves each morning. Deribit options are inverse: quoted in coin, settled at 08:00 UTC, and priced off each expiry's future with zero interest rates. So a coin price times that future is an undiscounted Black-76 dollar price. Implied vols come from Newton's method inside a bisection bracket. In-the-money prices are first turned into their out-of-the-money twin through put–call parity. As a check, vols implied from Deribit's own mark prices match its published mark vols to a median of 0.02 vol points.</p>
+    <h3>SVI fits</h3>
+    <p>Each expiry's out-of-the-money, two-sided quotes are fitted with raw SVI, <i>w</i>(<i>k</i>) = <i>a</i> + <i>b</i>(<i>ρ</i>(<i>k</i> − <i>m</i>) + √((<i>k</i> − <i>m</i>)² + <i>σ</i>²)). Here <i>w</i> is total implied variance and <i>k</i> = ln(<i>K</i>/<i>F</i>). Each quote is weighted by the inverse square of its bid–ask width. Following Zeliade's quasi-explicit method, the model is linear in three of its parameters once <i>m</i> and <i>σ</i> are fixed. That inner problem is a small quadratic programme, solved exactly by enumerating active constraint sets and checking the KKT conditions. Nelder–Mead then searches over <i>m</i> and <i>σ</i>. The constraints keep <i>b</i> ≥ 0 and |<i>ρ</i>| ≤ 1, keep the wing slopes within Roger Lee's bound of 2, and keep variance positive. Positivity is enforced with chords under the concave minimum variance, which is less restrictive than Zeliade's <i>a</i> ≥ 0.</p>
+    <h3>Arbitrage</h3>
+    <p>A smile is free of butterfly arbitrage where Gatheral and Jacquier's <i>g</i>(<i>k</i>) ≥ 0. Calendar arbitrage is absent when total variance rises with expiry at every log-moneyness. Both are scanned on the fitted smiles over the strikes the market quotes. The raw quotes are also checked with no model at all: every vertical spread, slope bound and butterfly across every pair and triple of strikes, at prices you could trade, before and after Deribit's taker fees.</p>
+    <h3>eSSVI, arbitrage-free by construction</h3>
+    <p>Separate SVI fits can contradict each other between expiries, so the page also fits extended SSVI (Hendriks and Martini). Each expiry gets an at-the-money variance <i>θ</i>, a skew <i>ρ</i> and a curvature <i>ψ</i>, with 2<i>w</i>(<i>k</i>) = <i>θ</i> + <i>ρψk</i> + √(<i>ψ</i>²<i>k</i>² + 2<i>ρψθk</i> + <i>θ</i>²). Butterflies are ruled out by <i>ψ</i>(1 + |<i>ρ</i>|) &lt; 4 and <i>ψ</i>²(1 + |<i>ρ</i>|) ≤ 4<i>θ</i>. For calendar spreads, note that 2<i>w</i>(<i>k</i>) is the support function of an ellipse of (intercept, slope) pairs. The ellipse is the image of the disc (<i>a</i> − 1)² + <i>b</i>² ≤ 1 under (<i>a</i>, <i>b</i>) ↦ (<i>aθ</i>, <i>aρψ</i> + <i>bψ</i>√(1 − <i>ρ</i>²)). A later expiry lies above an earlier one at every <i>k</i> exactly when its ellipse, extended to the left, contains the earlier one. That turns a condition over all strikes into a check over a bounded range of slopes, which the tests verify against brute force. Expiries are calibrated in order of maturity, each within these constraints.</p>
+    <h3>Distributions</h3>
+    <p>With <i>w</i> and its derivatives in closed form, the risk-neutral density of ln(<i>S</i>/<i>F</i>) is <i>g</i>(<i>k</i>) <i>φ</i>(<i>d</i>₋)/√(2π<i>w</i>). The chance of finishing above a strike is <i>N</i>(<i>d</i>₋) − <i>φ</i>(<i>d</i>₋) <i>w</i>′(<i>k</i>)/(2√<i>w</i>): Black–Scholes' <i>N</i>(<i>d</i>₂) plus a correction for the skew. Both are tested against finite differences of Black prices.</p>
+    <h3>References</h3>
+    <ul class="refs">
+      <li>Gatheral, J. (2004). A parsimonious arbitrage-free implied volatility parameterization with application to the valuation of volatility derivatives. Global Derivatives and Risk Management, Madrid.</li>
+      <li>Gatheral, J. and Jacquier, A. (2014). Arbitrage-free SVI volatility surfaces. <i>Quantitative Finance</i> 14(1). <a href="https://arxiv.org/abs/1204.0646">arXiv:1204.0646</a></li>
+      <li>Zeliade Systems (2009). Quasi-explicit calibration of Gatheral's SVI model. Zeliade white paper.</li>
+      <li>Hendriks, S. and Martini, C. (2019). The extended SSVI volatility surface. <i>Journal of Computational Finance</i> 22(5).</li>
+      <li>Lee, R. (2004). The moment formula for implied volatility at extreme strikes. <i>Mathematical Finance</i> 14(3).</li>
+      <li>Breeden, D. and Litzenberger, R. (1978). Prices of state-contingent claims implicit in option prices. <i>Journal of Business</i> 51(4).</li>
+      <li>West, G. (2005). Better approximations to cumulative normal functions. <i>Wilmott Magazine</i>.</li>
+      <li><a href="https://docs.deribit.com/">Deribit API documentation</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Data from Deribit's public API. For learning, not investment advice. <a href="https://github.com/NovaIMario/vol-surface">Source on GitHub</a>, with the tests behind every number.</p>
+</footer>
+</body>
+</html>
