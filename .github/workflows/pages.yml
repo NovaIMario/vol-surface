@@ -1,0 +1,63 @@
+name: Snapshot and deploy
+
+# Every morning, after Deribit's 08:00 UTC settlement: run the tests, save a fresh snapshot of the
+# BTC and ETH option books and three years of DVOL and prices into data/, commit it and redeploy.
+# A push to main redeploys without taking a new snapshot.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "20 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Tests (pricing, SVI and eSSVI fits, arbitrage checks, distributions, history)
+        run: node --test
+      - name: Snapshot Deribit
+        id: snapshot
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/snapshot.mjs
+      - name: Commit the snapshot
+        if: steps.snapshot.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if ! git diff --cached --quiet; then
+            git commit -m "Snapshot $(date -u +%Y-%m-%d)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Assemble the site
+        run: mkdir _site && cp -r index.html style.css js data _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
