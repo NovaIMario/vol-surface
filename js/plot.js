@@ -105,7 +105,8 @@ export function plot(box, spec) {
     }
   }
   const W = Math.max(260, box.clientWidth), H = spec.height || 280;
-  const m = { l: spec.marginLeft ?? 48, r: 16, t: 14, b: 30 };
+  // a labelled rule puts its label in the top margin, clear of the gridlines
+  const m = { l: spec.marginLeft ?? 48, r: 16, t: (spec.rules || []).some(r => r.label) ? 28 : 14, b: 30 };
   const wrap = htmlEl('div', 'plot', box);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': spec.label || '' }, wrap);
   const xs = scale([spec.x.min, spec.x.max], [m.l, W - m.r], spec.x.log);
@@ -134,8 +135,10 @@ export function plot(box, spec) {
 
   for (const r of spec.rules || []) {
     const x = xs(r.x);
-    svgEl('line', { x1: x, x2: x, y1: m.t, y2: H - m.b, class: 'rule' }, g);
-    if (r.label) svgEl('text', { x: x + 4, y: m.t + 8, class: 'rule-label' }, svg).textContent = r.label;
+    if (!(x >= m.l && x <= W - m.r)) continue;
+    // drawn before the series group so the data sits on top of it
+    svg.insertBefore(svgEl('line', { x1: x, x2: x, y1: r.label ? m.t - 20 : m.t, y2: H - m.b, class: 'rule' }), g);
+    if (r.label) svgEl('text', { x: x + 5, y: m.t - 10, class: 'rule-label' }, svg).textContent = r.label;
   }
   for (const s of spec.series) {
     if (s.kind === 'range') {

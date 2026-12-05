@@ -21,7 +21,7 @@ const pts = (v, d = 1) => (Number.isFinite(v) ? `${v < 0 ? '−' : '+'}${Math.ab
 const signed = (v, d = 1) => `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed(d)}%`;
 function money(v) {
   if (!Number.isFinite(v)) return '–';
-  const d = v < 10 ? 2 : v < 10000 ? 1 : 0;
+  const d = v < 100 ? 2 : v < 1000 ? 1 : 0;
   return '$' + v.toLocaleString('en-US', { maximumFractionDigits: d });
 }
 const axisMoney = v => (v >= 10000 ? `$${(v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })}K` : `$${v.toLocaleString('en-US', { maximumFractionDigits: 2 })}`);
@@ -290,7 +290,8 @@ function renderDensity(s) {
   facts.textContent = '';
   el('h3', '', facts, 'In numbers');
   dl(facts, [
-    ['Median', `${money(med)} (${signed(med / f.F - 1)} vs forward)`],
+    ['Median', money(med)],
+    ['Median vs forward', signed(med / f.F - 1)],
     ['Middle half', `${money(q(0.25))} – ${money(q(0.75))}`],
     ['90% range', `${money(q(0.05))} – ${money(q(0.95))}`],
     [`Below ${money(down)}`, `${pct(below(down))} (lognormal 2.3%)`],

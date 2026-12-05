@@ -17,6 +17,7 @@
   --warn-mark: #fab219;
   --bad-mark: #d03b3b;
   --hover: rgba(11, 11, 11, 0.04);
+  --edge: rgba(11, 11, 11, 0.16);
   --radius: 10px;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -37,6 +38,7 @@
     --neg: #e66767;
     --good: #0ca30c;
     --hover: rgba(255, 255, 255, 0.05);
+    --edge: rgba(0, 0, 0, 0.6);
   }
 }
 :root[data-theme="dark"] {
@@ -55,6 +57,7 @@
   --neg: #e66767;
   --good: #0ca30c;
   --hover: rgba(255, 255, 255, 0.05);
+  --edge: rgba(0, 0, 0, 0.6);
 }
 
 * { box-sizing: border-box; }
@@ -204,7 +207,16 @@ figcaption { font-weight: 600; margin-bottom: 8px; }
 .tip-row span:last-child { color: var(--ink-2); }
 
 /* tables */
-.scroll { overflow-x: auto; }
+/* Wide tables scroll sideways on narrow screens. A soft shadow marks whichever edge hides more
+   columns: the surface-coloured covers scroll with the content and hide each shadow at its end. */
+.scroll {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--edge), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right center / 12px 100% no-repeat scroll;
+}
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 th { color: var(--ink-2); font-weight: 600; font-size: 12.5px; }
